@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeMe: Offline Rescue — Offline Emergency Blackbox &amp; Self-Evacuation Assistant</title>
+  <meta name="description" content="100% software-only offline emergency blackbox & self-evacuation assistant with last-second SDK quake beacon, 1-tap offline SMS fallback, Haversine safe-zone compass, 3200 Hz whistle, and scannable medical QR.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <canvas id="safeme-bg-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-shell">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-logo" aria-label="SafeMe Offline Rescue Home">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path d="M20 3L6 8.8V19.2C6 28.4 11.9 35.8 20 38C28.1 35.8 34 28.4 34 19.2V8.8L20 3Z" fill="#131F3A" stroke="#9CA36B" stroke-width="1.4"/>
+            <path d="M13.5 18.5C15.3 16.4 17.6 15.3 20 15.3C22.4 15.3 24.7 16.4 26.5 18.5" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round"/>
+            <path d="M16.2 21.8C17.2 20.6 18.6 20 20 20C21.4 20 22.8 20.6 23.8 21.8" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="20" cy="25.5" r="2.7" fill="#E86F52"/>
+          </svg>
+          <span>
+            SafeMe
+            <span class="brand-sub">Offline Blackbox</span>
+          </span>
+        </a>
+
+        <nav class="nav-desktop" aria-label="Primary Navigation">
+          <a href="#blackbox-modules">3 Rescue Modules</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#solutions">Solutions &amp; SDK</a>
+          <a href="#updates">Safety Updates</a>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" id="oled-toggle" class="oled-toggle" aria-pressed="false" title="Toggle #000000 pure black OLED battery-saver mode">
+            <span class="oled-dot" aria-hidden="true"></span>
+            <span>Blackout OLED<span class="oled-label-long"> Mode</span></span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm header-cta-desktop" data-scroll-blackbox>
+            Test Offline SOS
+          </button>
+          <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="nav-mobile" aria-label="Toggle navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav id="nav-mobile" class="nav-mobile" aria-label="Mobile Navigation">
+        <a href="#blackbox-modules">3 Rescue Modules</a>
+        <a href="#emergency-map-section">Emergency Map</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#solutions">Solutions &amp; SDK</a>
+        <a href="#updates">Safety Updates</a>
+        <a href="./admin.html">SAR Command Admin</a>
+      </nav>
+    </header>
+
+    <!-- Focused Emergency Alert Banner (Auto-Triggered on Quake Warning) -->
+    <div id="quake-alert-banner" class="quake-alert-banner" role="alert" hidden>
+      <div class="container quake-alert-inner">
+        <div class="quake-alert-title">
+          <span class="quake-pulse-dot" aria-hidden="true"></span>
+          <span id="quake-alert-msg">PERINGATAN GEMPA AKTIF: Mengunci GPS &amp; membuka Peta Fasilitas Darurat terdekat...</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <a href="#emergency-map-section" class="btn btn-secondary btn-sm">Lihat Peta Darurat</a>
+          <button type="button" id="quake-alert-dismiss" class="btn btn-secondary btn-sm">Tutup Banner</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="main-content">
+      <!-- Hero & Unified Blackbox Workbench -->
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="container">
+          <div class="hero-top">
+            <div>
+              <span class="eyebrow">Offline Emergency Blackbox • Self-Evacuation Assistant</span>
+              <h1 id="hero-heading">Stay Connected When Every Signal Dies.</h1>
+              <p class="hero-lead">
+                SafeMe turns ordinary smartphones into a software-only emergency blackbox during earthquakes, floods, and blackouts—with zero external hardware. Capture last-second GPS beacons, fall back to 2G SMS, navigate offline to safe zones, and signal SAR teams in one tap.
+              </p>
+              <div class="hero-actions">
+                <button type="button" id="hero-quake-btn" class="btn btn-amber">
+                  Simulasi Peringatan Gempa
+                </button>
+                <button type="button" class="btn btn-primary" data-scroll-blackbox>
+                  Launch Emergency Blackbox
+                </button>
+                <a href="./admin.html" class="link-anchor">
+                  Open SAR Command Queue <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="telemetry-strip" aria-label="Offline Hardware Capabilities">
+              <div class="telemetry-box">
+                <strong>&lt; 2 MB SDK</strong>
+                <span>5–15s pre-blackout burst</span>
+              </div>
+              <div class="telemetry-box">
+                <strong>2G SMS URI</strong>
+                <span>Zero mobile data needed</span>
+              </div>
+              <div class="telemetry-box">
+                <strong>Offline Compass</strong>
+                <span>Zero map tiles (Haversine)</span>
+              </div>
+              <div class="telemetry-box">
+                <strong>3200 Hz + QR</strong>
+                <span>Morse strobe &amp; medical ID</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1. Unified Emergency Profile & Custom Victim/Needs Input -->
+          <section id="emergency-profile" class="glass-card profile-panel" aria-labelledby="profile-heading">
+            <div class="module-head">
+              <div>
+                <span class="module-badge badge-terracotta">Unified Victim &amp; Medical Profile</span>
+                <h2 id="profile-heading" style="font-size: 1.45rem; margin-top: 8px; margin-bottom: 4px;">
+                  Custom Emergency Profile (Synced to Module 1 &amp; Module 3)
+                </h2>
+                <p style="margin-bottom: 0; font-size: 0.9rem;">
+                  Tap quick presets or type exact custom headcount and needs. All edits update your SMS fallback, Last-Second SDK Beacon, QR code, and Rescue ID Card in real time.
+                </p>
+              </div>
+              <span class="tag tag-olive">Auto-Saved Offline</span>
+            </div>
+
+            <div class="profile-grid" style="margin-top: 16px;">
+              <!-- Custom Victim Count -->
+              <div class="glass-subpanel">
+                <div class="field">
+                  <label for="profile-victim-input">Jumlah Korban (Preset + Manual)</label>
+                  <div class="chip-group" role="group" aria-label="Quick select victim count">
+                    <button type="button" class="chip-btn" data-victim-preset="1 Orang" aria-pressed="true">1 Orang</button>
+                    <button type="button" class="chip-btn" data-victim-preset="2–5 Orang" aria-pressed="false">2–5 Orang</button>
+                    <button type="button" class="chip-btn" data-victim-preset="6–15 Orang" aria-pressed="false">6–15 Orang</button>
+                  </div>
+                  <input type="text" id="profile-victim-input" placeholder="Tulis jumlah spesifik, misal: 4 orang (1 lansia, 1 anak)">
+                </div>
+              </div>
+
+              <!-- Custom Emergency Needs -->
+              <div class="glass-subpanel">
+                <div class="field">
+                  <label for="profile-needs-input">Kebutuhan Spesifik (Tag + Kustom)</label>
+                  <div class="chip-group" role="group" aria-label="Quick select emergency needs">
+                    <button type="button" class="chip-btn" data-need-preset="Terjebak Reruntuhan" aria-pressed="true">Terjebak Reruntuhan</button>
+                    <button type="button" class="chip-btn" data-need-preset="Butuh Medis / P3K" aria-pressed="false">Butuh Medis / P3K</button>
+                    <button type="button" class="chip-btn" data-need-preset="Evakuasi Lansia" aria-pressed="false">Evakuasi Lansia</button>
+                    <button type="button" class="chip-btn" data-need-preset="Air &amp; Logistik" aria-pressed="false">Air &amp; Logistik</button>
+                  </div>
+                  <textarea id="profile-needs-input" placeholder="Tulis kebutuhan daruratmu, misal: Terjebak di lantai 2, butuh tandu &amp; obat asma"></textarea>
+                </div>
+              </div>
+
+              <!-- Medical & Distant Family Contact -->
+              <div class="glass-subpanel">
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="profile-blood">Golongan Darah</label>
+                    <select id="profile-blood">
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="Tidak Tahu">Tidak Tahu</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="profile-family">Kontak Keluarga Jauh</label>
+                    <input type="tel" id="profile-family" placeholder="0812xxxx / 112">
+                  </div>
+                </div>
+                <div class="field" style="margin-top: 8px;">
+                  <label for="profile-medical">Catatan Medis / Alergi</label>
+                  <input type="text" id="profile-medical" placeholder="Misal: Asma, alergi penisilin, diabetes">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3 Hardware-Backed Rescue Modules -->
+          <section id="blackbox-modules" class="modules-grid" aria-label="Hardware-Backed Emergency Modules">
+            <!-- MODULE 1: Last-Second Quake Beacon & Offline SMS Fallback -->
+            <article class="glass-card module-card" aria-labelledby="m1-heading">
+              <div class="module-head">
+                <div>
+                  <span class="module-badge badge-terracotta">Module 1 • Pre-Outage &amp; 2G</span>
+                  <h2 id="m1-heading" style="font-size: 1.32rem; margin-top: 8px; margin-bottom: 2px;">
+                    Last-Second Quake Beacon &amp; SMS Darurat
+                  </h2>
+                </div>
+              </div>
+
+              <!-- Hardware GPS Lock -->
+              <div class="gps-panel">
+                <div>
+                  <div id="m1-gps-coords" class="gps-coords">-5.14770, 119.43270</div>
+                  <div id="m1-gps-meta" class="gps-meta">Fallback Makassar (Tap Lock GPS)</div>
+                </div>
+                <button type="button" id="m1-gps-btn" class="btn btn-secondary btn-sm">Lock GPS</button>
+              </div>
+
+              <!-- SOS Status Selector -->
+              <div>
+                <div class="field-label">
+                  <span>Status Darurat</span>
+                  <span>Triage Flag</span>
+                </div>
+                <div class="chip-group" role="group" aria-label="Pilih status darurat">
+                  <button type="button" class="chip-btn" data-sos-status="Need Evacuation" data-status-code="EVAC" aria-pressed="true">Need Evacuation</button>
+                  <button type="button" class="chip-btn" data-sos-status="Need Medicine/Water" data-status-code="MED" aria-pressed="false">Need Medicine/Water</button>
+                  <button type="button" class="chip-btn" data-sos-status="I Am Safe" data-status-code="SAFE" aria-pressed="false">I Am Safe</button>
+                </div>
+              </div>
+
+              <!-- Dedicated Quick-Edit Custom Box inside Module 1 -->
+              <div class="glass-subpanel">
+                <div class="field">
+                  <label for="m1-victim-input">Edit Cepat Jumlah Korban</label>
+                  <input type="text" id="m1-victim-input" placeholder="Tulis jumlah spesifik, misal: 4 orang (1 lansia, 1 anak)">
+                </div>
+                <div class="field">
+                  <label for="m1-needs-input">Edit Cepat Pesan &amp; Kebutuhan Darurat</label>
+                  <textarea id="m1-needs-input" rows="2" placeholder="Tulis kebutuhan daruratmu, misal: Terjebak di lantai 2, butuh tandu &amp; obat asma"></textarea>
+                </div>
+              </div>
+
+              <!-- Last-Second SDK Beacon Simulator -->
+              <button type="button" id="m1-quake-btn" class="btn btn-amber">
+                Simulasi Deteksi Gempa (Last-Second SDK Beacon)
+              </button>
+
+              <!-- Live 2G SMS Fallback URI -->
+              <div>
+                <div class="field-label">
+                  <span>Pratinjau SMS Darurat (2G Tanpa Data)</span>
+                  <span>sms: URI</span>
+                </div>
+                <pre id="m1-sms-preview" class="sms-preview"></pre>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+                <a id="m1-sms-btn" href="sms:112" class="btn btn-primary">
+                  Kirim SOS via SMS Darurat
+                </a>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <button type="button" id="m1-save-btn" class="btn btn-emerald btn-sm">Save SOS Packet</button>
+                  <button type="button" id="m1-sms-copy-btn" class="btn btn-secondary btn-sm">Salin Teks SMS</button>
+                </div>
+              </div>
+
+              <div id="m1-feedback" class="status-banner" role="status" aria-live="polite"></div>
+            </article>
+
+            <!-- MODULE 2: 100% Offline Safe-Zone Compass -->
+            <article class="glass-card module-card" aria-labelledby="m2-heading">
+              <div class="module-head">
+                <div>
+                  <span class="module-badge badge-emerald">Module 2 • Zero Map Tiles</span>
+                  <h2 id="m2-heading" style="font-size: 1.32rem; margin-top: 8px; margin-bottom: 2px;">
+                    100% Offline Safe-Zone Compass
+                  </h2>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom: 0;">
+                <label for="m2-zone-select">Pilih Titik Aman Evakuasi</label>
+                <select id="m2-zone-select"></select>
+              </div>
+
+              <div class="compass-wrap">
+                <svg class="compass-svg" viewBox="0 0 200 200" role="img" aria-label="Tactical Offline Evacuation Compass">
+                  <circle cx="100" cy="100" r="90" fill="rgba(7,11,20,0.85)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+                  <circle cx="100" cy="100" r="66" fill="none" stroke="rgba(156,163,107,0.35)" stroke-dasharray="4 4" stroke-width="1.5"/>
+                  <text x="100" y="25" text-anchor="middle" fill="#94A3B8" font-size="11" font-weight="700">DEPAN</text>
+                  <text x="180" y="104" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">KANAN</text>
+                  <text x="100" y="185" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">BELAKANG</text>
+                  <text x="20" y="104" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">KIRI</text>
+                  <g id="m2-compass-needle" transform="rotate(0 100 100)">
+                    <polygon points="100,28 111,100 100,90 89,100" fill="#E86F52"/>
+                    <polygon points="100,172 108,100 100,110 92,100" fill="#64748B"/>
+                    <circle cx="100" cy="100" r="7" fill="#F1F5F9"/>
+                  </g>
+                </svg>
+
+                <div class="compass-stats">
+                  <div class="compass-stat">
+                    <strong id="m2-distance">0 m</strong>
+                    <span>Jarak Haversine</span>
+                  </div>
+                  <div class="compass-stat">
+                    <strong id="m2-bearing">0°</strong>
+                    <span>Bearing Target</span>
+                  </div>
+                  <div class="compass-stat">
+                    <strong id="m2-turn">Lurus</strong>
+                    <span>Arah Jalan</span>
+                  </div>
+                </div>
+
+                <div style="width: 100%;">
+                  <div class="field-label" style="margin-bottom: 4px;">
+                    <span>Simulasi Arah Kompas (Laptop Test)</span>
+                    <span id="m2-heading-label">0°</span>
+                  </div>
+                  <input type="range" id="m2-heading-slider" class="range-slider" min="0" max="359" value="0" aria-label="Simulasi arah kompas dalam derajat">
+                </div>
+
+                <button type="button" id="m2-sensor-btn" class="btn btn-secondary btn-sm" style="width: 100%;">
+                  Aktifkan Magnetometer Perangkat
+                </button>
+              </div>
+
+              <!-- Custom Safe Zone Adder -->
+              <form id="m2-add-zone-form" class="glass-subpanel" novalidate>
+                <div class="field-label">
+                  <span>Tambah Koordinat Titik Aman Kustom</span>
+                </div>
+                <div class="field">
+                  <input type="text" id="m2-zone-name" placeholder="Nama titik aman (misal: Posko RT 04)" required>
+                </div>
+                <div class="form-row-2">
+                  <div class="field">
+                    <input type="number" step="any" id="m2-zone-lat" placeholder="Lat (-5.140)" required>
+                  </div>
+                  <div class="field">
+                    <input type="number" step="any" id="m2-zone-lng" placeholder="Lng (119.430)" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 8px;">
+                  Simpan Titik Aman Offline
+                </button>
+              </form>
+
+              <div id="m2-feedback" class="status-banner" role="status" aria-live="polite"></div>
+            </article>
+
+            <!-- MODULE 3: Close-Range Rescue Kit — 3200 Hz Whistle & Custom Offline Rescue QR -->
+            <article class="glass-card module-card" aria-labelledby="m3-heading">
+              <div class="module-head">
+                <div>
+                  <span class="module-badge badge-amber">Module 3 • Rubble &amp; Triage</span>
+                  <h2 id="m3-heading" style="font-size: 1.32rem; margin-top: 8px; margin-bottom: 2px;">
+                    3200 Hz Whistle, Strobe &amp; Rescue QR
+                  </h2>
+                </div>
+              </div>
+
+              <!-- Quick-edit synced custom fields inside Module 3 -->
+              <div class="glass-subpanel">
+                <div class="field">
+                  <label for="m3-victim-input">Jumlah Korban (Sync Module 1)</label>
+                  <input type="text" id="m3-victim-input" placeholder="Tulis jumlah spesifik...">
+                </div>
+                <div class="field">
+                  <label for="m3-needs-input">Kebutuhan Darurat (Sync Module 1)</label>
+                  <input type="text" id="m3-needs-input" placeholder="Tulis kebutuhan daruratmu...">
+                </div>
+              </div>
+
+              <!-- 3200 Hz Acoustic Whistle & Morse Strobe Controls -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" id="m3-whistle-cont" class="btn btn-secondary btn-sm" aria-pressed="false">
+                  3200 Hz Continuous
+                </button>
+                <button type="button" id="m3-whistle-morse" class="btn btn-amber btn-sm" aria-pressed="false">
+                  3200 Hz SOS (... --- ...)
+                </button>
+              </div>
+              <button type="button" id="m3-strobe-btn" class="btn btn-primary btn-sm">
+                Aktifkan Screen-Flash Morse Beacon
+              </button>
+
+              <!-- Live QR + Readable Identity Card Badge -->
+              <div class="qr-card-split">
+                <div class="qr-box">
+                  <canvas id="m3-qr-canvas" width="126" height="126" aria-label="Scannable Offline Medical and Rescue QR Code"></canvas>
+                  <span style="font-size: 0.68rem; color: #0F172A; font-weight: 700; text-align: center;">Scan Offline (No Net)</span>
+                </div>
+
+                <div class="id-card-badge" aria-label="Kartu Identitas dan Kebutuhan Korban Offline">
+                  <h4>Kartu Identitas &amp; Kebutuhan Korban (Offline)</h4>
+                  <div class="id-row"><span>Status</span><strong id="card-status">Need Evacuation</strong></div>
+                  <div class="id-row"><span>Korban</span><strong id="card-victim">1 Orang</strong></div>
+                  <div class="id-row"><span>Kebutuhan</span><strong id="card-needs">Terjebak Reruntuhan</strong></div>
+                  <div class="id-row"><span>Gol. Darah</span><strong id="card-blood">O+</strong></div>
+                  <div class="id-row"><span>Medis</span><strong id="card-medical">-</strong></div>
+                  <div class="id-row"><span>Keluarga</span><strong id="card-family">112</strong></div>
+                  <div class="id-row"><span>GPS</span><strong id="card-gps">-5.1477, 119.4327</strong></div>
+                </div>
+              </div>
+
+              <div id="m3-qr-payload" class="sms-preview" style="font-size: 0.68rem;"></div>
+              <div id="m3-feedback" class="status-banner" role="status" aria-live="polite"></div>
+            </article>
+          </section>
+
+          <!-- Live Tactical Emergency Facilities Map & Offline Radar -->
+          <section id="emergency-map-section" class="glass-card emergency-map-card" aria-labelledby="map-section-heading">
+            <div class="map-toolbar">
+              <div>
+                <span class="module-badge badge-emerald">Auto-Trigger Emergency Map • Online Overpass + Offline Radar</span>
+                <h2 id="map-section-heading" style="font-size: 1.48rem; margin-top: 8px; margin-bottom: 4px;">
+                  Live Tactical Emergency Facilities Map
+                </h2>
+                <div class="gps-meta">
+                  GPS Anda: <strong id="map-user-gps" style="color: #22D3EE;">-5.13420, 119.48950</strong> •
+                  <span id="map-source-status">Loading...</span>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button type="button" id="map-refresh-btn" class="btn btn-secondary btn-sm">Refresh Overpass API (6 km)</button>
+                <button type="button" id="map-view-toggle" class="btn btn-secondary btn-sm">Switch to Offline Radar</button>
+              </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="map-filter-bar" role="group" aria-label="Filter kategori fasilitas darurat">
+              <button type="button" class="chip-btn" data-map-filter="all" aria-pressed="true">Semua</button>
+              <button type="button" class="chip-btn" data-map-filter="hospital" aria-pressed="false">🏥 Rumah Sakit</button>
+              <button type="button" class="chip-btn" data-map-filter="police" aria-pressed="false">🚓 Polisi</button>
+              <button type="button" class="chip-btn" data-map-filter="fire" aria-pressed="false">🚒 Damkar</button>
+              <button type="button" class="chip-btn" data-map-filter="sar" aria-pressed="false">⛺ Tim SAR / Lapangan</button>
+            </div>
+
+            <!-- Online Leaflet Map -->
+            <div id="tactical-leaflet-map" class="tactical-map-viewport" aria-label="Peta fasilitas darurat interaktif"></div>
+
+            <!-- Offline Tactical Radar Fallback -->
+            <div id="offline-radar-wrap" class="offline-radar-wrap" hidden>
+              <canvas id="offline-radar-canvas" class="offline-radar-canvas" width="440" height="440" aria-label="Offline Tactical Radar koordinat fasilitas darurat"></canvas>
+              <p class="gps-meta" style="margin-top:8px; margin-bottom:0;">
+                Offline Tactical Radar (Zero Internet): Klik titik fasilitas di radar untuk memilih &amp; menarik garis arah.
+              </p>
+            </div>
+
+            <!-- Selected Facility Details Card -->
+            <div id="selected-facility-card" class="glass-subpanel" aria-live="polite"></div>
+
+            <div id="map-feedback" class="status-banner" style="margin-top: 10px;" role="status" aria-live="polite"></div>
+
+            <!-- Nearest 4 Summary Strip -->
+            <h3 class="nearest-strip-title">Akses Darurat Terdekat (Koordinat Akurat)</h3>
+            <div id="nearest-facilities-grid" class="nearest-grid" aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- About Us & Core Architecture -->
+      <section id="how-it-works" class="section" aria-labelledby="how-heading">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">How SafeMe Works</span>
+            <h2 id="how-heading">Zero Rooftop Hardware. Built for the 5-Second Window &amp; Total Blackout.</h2>
+            <p>
+              When towers overload or go dark, SafeMe operates purely on smartphone sensors, browser storage, basic 2G SMS fallback, and close-range audio/QR signals.
+            </p>
+          </div>
+
+          <div class="bento-about">
+            <article class="glass-card">
+              <span class="tag tag-olive">Debate-Proof Offline Architecture</span>
+              <h3 style="margin-top: 12px; font-size: 1.4rem;">Three Layers of Continuity Without External Antennas</h3>
+              <p>
+                Instead of requiring expensive satellite boxes or dedicated walkie-talkies, SafeMe embeds a &lt; 2 MB SDK into everyday apps to fire a last-second burst before towers collapse.
+              </p>
+              <p style="margin-bottom: 0;">
+                Once data drops completely, citizens immediately switch to 2G SMS URI dispatch, offline Haversine compass navigation, 3200 Hz acoustic rubble signaling, and scannable medical QR cards.
+              </p>
+            </article>
+
+            <aside class="glass-card">
+              <h3 style="margin-bottom: 10px;">Why Citizens &amp; SAR Rely On It</h3>
+              <ul class="check-list">
+                <li>100% browser-native &amp; Service Worker cached</li>
+                <li>Blackout OLED mode reduces screen power draw</li>
+                <li>Custom headcount &amp; medical notes speed triage</li>
+                <li>Zero backend required — syncs directly to SAR Command</li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Solutions & SDK Showcase -->
+      <section id="solutions" class="section" aria-labelledby="solutions-heading">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">Solutions &amp; SDK Tiers</span>
+            <h2 id="solutions-heading">For Citizens, Partner Apps, and SAR Command Teams</h2>
+            <p>
+              Managed dynamically via localStorage in <a class="link-anchor" href="./admin.html">SAR Command Admin</a>.
+            </p>
+          </div>
+          <div id="products-grid" class="grid-3" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Microblog / Safety Updates -->
+      <section id="updates" class="section" aria-labelledby="updates-heading">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">Preparedness &amp; Field Briefings</span>
+            <h2 id="updates-heading">Latest Safety Protocols &amp; SDK Updates</h2>
+          </div>
+          <div id="posts-grid" class="grid-3" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Social Proof -->
+      <section id="testimonials" class="section" aria-labelledby="social-heading">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">Operational Perspectives</span>
+            <h2 id="social-heading">Field-Driven Emergency Workflows</h2>
+          </div>
+
+          <div class="demo-disclaimer-pill" role="note">
+            <span aria-hidden="true">ℹ</span>
+            <span>Preview Notice: These testimonials are demonstration content for preview purposes, not verified customer reviews.</span>
+          </div>
+
+          <div class="grid-3">
+            <article class="glass-card testimonial-card">
+              <blockquote>
+                “Having custom victim notes and blood type on an offline QR card next to the 3200 Hz beacon lets campus responders prioritize stretchers and inhalers immediately.”
+              </blockquote>
+              <div class="testimonial-author">
+                <div class="avatar-badge" aria-hidden="true">RM</div>
+                <div>
+                  <strong style="display:block;">Rina Maharani</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Campus Disaster Preparedness Coordinator</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="glass-card testimonial-card">
+              <blockquote>
+                “Even when mobile data dies in remote mining pits, basic 2G SMS fallback with an auto-populated Google Maps pin and Haversine shelter compass keeps workers moving safely.”
+              </blockquote>
+              <div class="testimonial-author">
+                <div class="avatar-badge" aria-hidden="true">HW</div>
+                <div>
+                  <strong style="display:block;">Hendra Wijaya</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Mining Operations HSE Manager</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="glass-card testimonial-card">
+              <blockquote>
+                “Blackout OLED mode preserves crucial battery hours during multi-day grid outages while giving SAR teams exact headcounts and medical allergies.”
+              </blockquote>
+              <div class="testimonial-author">
+                <div class="avatar-badge" aria-hidden="true">DP</div>
+                <div>
+                  <strong style="display:block;">Dimas Pratama</strong>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Community Search &amp; Rescue Volunteer</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="./index.html" class="brand-logo" style="margin-bottom: 10px;">
+              <span>SafeMe: Offline Rescue</span>
+            </a>
+            <p style="max-width: 40ch; font-size: 0.9rem; margin-bottom: 0;">
+              Offline Emergency Blackbox &amp; Self-Evacuation Assistant — zero rooftop hardware, 100% browser &amp; localStorage resilient.
+            </p>
+          </div>
+
+          <div>
+            <h3 style="font-size: 1rem; margin-bottom: 10px;">Navigation</h3>
+            <ul class="footer-links">
+              <li><a href="./index.html">Home</a></li>
+              <li><a href="#blackbox-modules">3 Rescue Modules</a></li>
+              <li><a href="#how-it-works">How It Works</a></li>
+              <li><a href="#solutions">Solutions &amp; SDK</a></li>
+              <li><a href="./admin.html">SAR Command Admin</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 style="font-size: 1rem; margin-bottom: 10px;">Contact</h3>
+            <ul class="footer-links">
+              <li><a href="mailto:hello@safeme-rescue.example">hello@safeme-rescue.example</a></li>
+              <li>Makassar &amp; Jakarta, Indonesia</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 SafeMe Offline Rescue. All rights reserved.</span>
+          <span>Offline Service Worker + localStorage Ready</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Screen-Flash Morse Strobe Overlay -->
+  <div id="strobe-overlay" class="strobe-overlay" role="dialog" aria-modal="true" aria-label="SOS Morse Screen Flash Beacon" aria-hidden="true">
+    <h2 id="strobe-status-text" style="font-size: 1.8rem;">SOS MORSE: ... --- ...</h2>
+    <p style="max-width: 38ch;">Sinyal visual darurat untuk kondisi gelap/reruntuhan. Tekan tombol di bawah atau ESC untuk berhenti.</p>
+    <button type="button" id="strobe-stop-btn" class="btn btn-primary">Matikan Screen-Flash Strobe</button>
+  </div>
+
+  <!-- Accessible Detail Modal -->
+  <div id="detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Close dialog">✕</button>
+      <span id="modal-badge" class="tag tag-olive" style="margin-bottom: 10px;">Details</span>
+      <h2 id="modal-title" style="font-size: 1.55rem; margin-bottom: 14px; padding-right: 36px;"></h2>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/motion.js" defer></script>
+  <script src="./js/emergency-map.js" defer></script>
+  <script src="./js/sos-simulator.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>

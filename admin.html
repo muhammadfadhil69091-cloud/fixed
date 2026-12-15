@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeMe SAR Command Center — Tactical SOS Queue &amp; Content CRUD</title>
+  <meta name="description" content="Demonstration SAR Command Center for reviewing custom victim counts, emergency needs, medical IDs, GPS coordinates, and managing SafeMe plans &amp; briefings.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#admin-main">Skip to command dashboard</a>
+  <canvas id="safeme-bg-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-logo" aria-label="Return to SafeMe Offline Blackbox">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path d="M20 3L6 8.8V19.2C6 28.4 11.9 35.8 20 38C28.1 35.8 34 28.4 34 19.2V8.8L20 3Z" fill="#131F3A" stroke="#9CA36B" stroke-width="1.4"/>
+            <circle cx="20" cy="24" r="3.4" fill="#E86F52"/>
+          </svg>
+          <span>
+            SafeMe
+            <span class="brand-sub">SAR Command</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <button type="button" id="oled-toggle" class="oled-toggle" aria-pressed="false" title="Toggle #000000 pure black OLED battery-saver mode">
+            <span class="oled-dot" aria-hidden="true"></span>
+            <span>Blackout OLED<span class="oled-label-long"> Mode</span></span>
+          </button>
+          <a href="./index.html" class="btn btn-secondary btn-sm">← Emergency Blackbox</a>
+          <button type="button" id="logout-btn" class="btn btn-primary btn-sm" hidden>Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="admin-main" class="admin-main">
+      <div class="container">
+        <div class="notice-banner" role="alert">
+          <div>
+            <strong>Demonstration Mode Only:</strong> This browser-based login and localStorage persistence are strictly for previewing SafeMe SAR workflows and are <strong>not</strong> production-secure authentication or encrypted server storage.
+          </div>
+          <span class="tag">Client-Side Demo</span>
+        </div>
+
+        <!-- Login View -->
+        <section id="admin-login-view" aria-labelledby="login-heading">
+          <div class="glass-card login-card">
+            <span class="eyebrow">SAR / BPBD Operator Demo</span>
+            <h1 id="login-heading" style="font-size: 1.85rem; margin-bottom: 8px;">SAR Command Sign-In</h1>
+            <p style="font-size: 0.92rem;">
+              Review live incoming SOS packets (custom victim counts, custom needs, GPS, medical info) and manage SafeMe solutions &amp; briefings.
+            </p>
+
+            <div class="gps-panel" style="margin-bottom: 16px;">
+              <div>
+                <div class="gps-coords">admin@safeme.demo / safeme2026</div>
+                <div class="gps-meta">Pre-filled demonstration credentials</div>
+              </div>
+            </div>
+
+            <form id="login-form" novalidate>
+              <div class="field">
+                <label for="login-email">Operator Email</label>
+                <input type="email" id="login-email" value="admin@safeme.demo" autocomplete="username" required>
+              </div>
+              <div class="field">
+                <label for="login-password">Demo Passphrase</label>
+                <input type="password" id="login-password" value="safeme2026" autocomplete="current-password" required>
+              </div>
+              <div id="login-error" class="form-error" role="alert"></div>
+              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Enter SAR Command Center</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Dashboard View -->
+        <section id="admin-dashboard-view" hidden aria-label="SafeMe SAR Command Operations">
+          <div class="admin-toolbar">
+            <div>
+              <h1 style="font-size: 1.95rem; margin-bottom: 4px;">SAR Command &amp; Incident Triage</h1>
+              <p style="margin-bottom: 0;">Live localStorage sync with <a class="link-anchor" href="./index.html">index.html</a>.</p>
+            </div>
+            <button type="button" id="reset-demo-btn" class="btn btn-secondary btn-sm">
+              Reset Demo Data
+            </button>
+          </div>
+
+          <div class="tab-bar" role="tablist" aria-label="Dashboard Modules">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="sos">
+              Tactical SOS Queue
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="products">
+              Products &amp; SDK Tiers
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="posts">
+              Safety Updates Microblog
+            </button>
+          </div>
+
+          <!-- Panel 1: Tactical SOS Queue Table -->
+          <section data-tab-panel="sos" aria-label="Tactical Incoming SOS Queue">
+            <div class="glass-card">
+              <div class="admin-toolbar" style="margin-bottom: 14px;">
+                <div>
+                  <h2 style="font-size: 1.4rem; margin-bottom: 4px;">Incoming SOS Packet Monitor</h2>
+                  <p style="margin-bottom: 0; font-size: 0.9rem;">
+                    Displays custom victim counts, custom emergency needs, GPS pins, medical IDs, and relay status.
+                  </p>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                  <span id="sos-count-badge" class="tag tag-terracotta">0 Active</span>
+                  <button type="button" id="refresh-sos-btn" class="btn btn-secondary btn-sm">Refresh Queue</button>
+                  <button type="button" id="clear-sos-btn" class="btn btn-danger btn-sm">Clear Demo Queue</button>
+                </div>
+              </div>
+              <div id="sos-queue-container" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- Panel 2: Products & SDK Tiers CRUD -->
+          <section data-tab-panel="products" hidden aria-label="Products and SDK Tiers Management">
+            <div class="admin-split">
+              <div class="glass-card">
+                <h2 style="font-size: 1.32rem; margin-bottom: 14px;">Add / Edit Safety Plan</h2>
+                <form id="product-form" novalidate>
+                  <input type="hidden" id="prod-id">
+                  <div class="field">
+                    <label for="prod-name">Plan or SDK Name</label>
+                    <input type="text" id="prod-name" placeholder="e.g., SafeMe Partner SDK — Institutions" required>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="prod-tier">Audience / Tier Tag</label>
+                      <input type="text" id="prod-tier" placeholder="e.g., Partner Embed (< 2MB)" required>
+                    </div>
+                    <div class="field">
+                      <label for="prod-price">Pricing Label</label>
+                      <input type="text" id="prod-price" placeholder="e.g., Free Forever">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="prod-summary">Summary</label>
+                    <textarea id="prod-summary" placeholder="Concise overview..." required></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="prod-features">Key Features (one per line)</label>
+                    <textarea id="prod-features" placeholder="Zero-internet SOS status&#10;2G SMS URI Fallback"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="prod-specs">Technical Specs Line</label>
+                    <input type="text" id="prod-specs" placeholder="e.g., Android AAR &amp; iOS XCFramework | < 1.8 MB">
+                  </div>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:600; cursor:pointer; margin: 10px 0;">
+                    <input type="checkbox" id="prod-highlighted" style="width:18px; height:18px;">
+                    Highlight this card on the public showcase
+                  </label>
+                  <div id="prod-error" class="form-error" role="alert"></div>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button type="submit" id="prod-submit-btn" class="btn btn-primary btn-sm">Save Solution Plan</button>
+                    <button type="button" id="prod-cancel-btn" class="btn btn-secondary btn-sm" hidden>Cancel Edit</button>
+                  </div>
+                </form>
+              </div>
+
+              <div>
+                <h2 style="font-size: 1.32rem; margin-bottom: 14px;">Published Plans &amp; SDK Tiers</h2>
+                <div id="admin-products-list" class="queue-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Panel 3: Microblog / Safety Updates CRUD -->
+          <section data-tab-panel="posts" hidden aria-label="Microblog and Safety Updates Management">
+            <div class="admin-split">
+              <div class="glass-card">
+                <h2 style="font-size: 1.32rem; margin-bottom: 14px;">Publish / Edit Safety Update</h2>
+                <form id="post-form" novalidate>
+                  <input type="hidden" id="post-id">
+                  <div class="field">
+                    <label for="post-title">Update Headline</label>
+                    <input type="text" id="post-title" placeholder="e.g., Flood Evacuation Corridor Protocol" required>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field">
+                      <label for="post-category">Category</label>
+                      <select id="post-category">
+                        <option value="Preparedness">Preparedness</option>
+                        <option value="SDK Release">SDK Release</option>
+                        <option value="Field Protocol">Field Protocol</option>
+                        <option value="Official Advisory">Official Advisory</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="post-date">Published Date</label>
+                      <input type="date" id="post-date">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="post-author">Author / Desk</label>
+                    <input type="text" id="post-author" placeholder="e.g., SafeMe Field Engineering">
+                  </div>
+                  <div class="field">
+                    <label for="post-summary">Short Summary (card preview)</label>
+                    <textarea id="post-summary" placeholder="2-line summary..." required></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="post-body">Full Briefing Body</label>
+                    <textarea id="post-body" placeholder="Full operational guidance..."></textarea>
+                  </div>
+                  <div id="post-error" class="form-error" role="alert"></div>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button type="submit" id="post-submit-btn" class="btn btn-primary btn-sm">Publish Safety Update</button>
+                    <button type="button" id="post-cancel-btn" class="btn btn-secondary btn-sm" hidden>Cancel Edit</button>
+                  </div>
+                </form>
+              </div>
+
+              <div>
+                <h2 style="font-size: 1.32rem; margin-bottom: 14px;">Published Safety Updates</h2>
+                <div id="admin-posts-list" class="queue-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="admin-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/motion.js" defer></script>
+  <script src="./js/admin.js" defer></script>
+</body>
+</html>
